@@ -104,8 +104,9 @@ def flow(apk):
     adb("shell", "pm", "clear", PACKAGE)
     adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "0")
     adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
-    adb("reverse", "tcp:8081", "tcp:8081")
-    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity", timeout=60)
+    result = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity", timeout=60)
+    if "Status: ok" not in result:
+        raise AssertionError(f"Failed launching packaged app: {result}")
     print("Opened Coffee Shop app", flush=True)
     find("Sign in with your demo account.", timeout=120)
     tap("Email")
@@ -144,14 +145,17 @@ if __name__ == "__main__":
             flow(apk)
         except Exception:
             try:
-                print(adb("logcat", "-d", "-t", "500", "-s", "AndroidRuntime", "ReactNativeJS"), file=sys.stderr)
+                activities = adb("shell", "dumpsys", "activity", "activities")
+                for line in activities.splitlines():
+                    if "mResumedActivity" in line or "topResumedActivity" in line:
+                        print(line.strip(), file=sys.stderr)
+                print(adb("logcat", "-d", "-t", "1200", "-s", "AndroidRuntime:E", "ReactNative:W", "ReactNativeJS:W"), file=sys.stderr)
             except subprocess.SubprocessError:
                 pass
             raise
         finally:
             server.shutdown()
-            for port in (PORT, 8081):
-                try:
-                    adb("reverse", "--remove", f"tcp:{port}")
-                except subprocess.SubprocessError:
-                    pass
+            try:
+                adb("reverse", "--remove", f"tcp:{PORT}")
+            except subprocess.SubprocessError:
+                pass

@@ -38,7 +38,7 @@ for ((i = 0; i < 90; i++)); do
     for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
       adb shell settings put global "$scale" 0
     done
-    bash test/run-android-smoke.sh
+    python3 test/android-smoke.py android/app/build/outputs/apk/release/app-release.apk
     exit
   fi
   kill -0 "$emulator"

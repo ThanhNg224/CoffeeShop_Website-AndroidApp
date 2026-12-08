@@ -38,15 +38,15 @@ Expo Router composes typed feature screens from the [mobile routes](reactNative-
 
 ### Android app smoke test
 
-The mobile workflow installs the actual debug APK on a dedicated Android emulator and uses the Expo Router entry to sign in, load a menu item, change quantity, and submit one fixture order. A loopback-only server checks the exact item, signed-in customer, and quantity; no real credentials, API, or orders are used.
+The mobile workflow builds and installs a fixture-only APK on a dedicated Android emulator. The APK embeds the real Expo Router entry (no Metro). The test signs in, loads a menu item, changes quantity, and submits one fixture order. A loopback-only server checks the exact item, signed-in customer, and quantity; no real credentials, API, or orders are used. The test APK is not a distributable release.
 
-To run it locally, boot a disposable x86_64 Android emulator with a hardware keyboard and set `ANDROID_SERIAL` to its emulator serial. Close any existing Metro on port 8081, then run from `reactNative-app`:
+To run it locally, boot a disposable x86_64 Android emulator with a hardware keyboard and set `ANDROID_SERIAL` to its emulator serial. From `reactNative-app`:
 
 ```sh
 npm ci
 npx expo prebuild --clean --platform android --no-install
-(cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64)
-bash test/run-android-smoke.sh
+bash test/build-android-smoke.sh
+python3 test/android-smoke.py android/app/build/outputs/apk/release/app-release.apk
 ```
 
 This clears the Coffee Shop app data on that emulator. It does not run iOS UI or contact the live backend.
