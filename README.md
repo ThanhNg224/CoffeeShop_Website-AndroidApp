@@ -13,14 +13,14 @@
 | Component | Stack | Local command |
 | --- | --- | --- |
 | [Storefront and admin](frontend/package.json) | React, React Router | `npm start` in `frontend` |
-| [Mobile app](reactNative-app/package.json) | Expo 51.0.39, React Native 0.74.5 | `npm start` in `reactNative-app` |
+| [Mobile app](reactNative-app/package.json) | Expo 58.1.1, React Native 0.88.1 | `npm start` in `reactNative-app` |
 | [API](backend/package.json) | Node.js, Express, MySQL | `npm start` in `backend` |
 
 ## Run locally
 
 1. Use Node.js 22.18 or newer on Node 22 LTS and run `npm ci` separately in each package you need.
 2. Start the API with an isolated MySQL instance. This checkout does not include schema or seed files; arrange a compatible local database before testing real requests. The default API port is **8080**.
-3. Start the web client or open the mobile client with an Expo SDK 51-compatible runtime. Set the API origin before starting the client when the defaults do not match your setup.
+3. Start the web client or run the mobile app with `npm run android` or `npm run ios` in `reactNative-app`. Set the API origin before starting the client when the defaults do not match your setup.
 
 | Client | Default API origin | Override in that package's `.env.local` |
 | --- | --- | --- |
@@ -28,7 +28,7 @@
 | Android emulator | `http://10.0.2.2:8080` | `EXPO_PUBLIC_API_URL` |
 | iOS simulator or Expo web | `http://localhost:8080` | `EXPO_PUBLIC_API_URL` |
 
-On a physical phone, use the development machine's reachable LAN address. Client environment variables are public build configuration, not a place for secrets. The mobile app keeps the standard Expo 51 runtime and its native OS minimums; Expo 52 raises those minimums. Use an SDK 51-compatible runtime for this demo.
+On a physical phone, use the development machine's reachable LAN address. Client environment variables are public build configuration, not a place for secrets. The [Expo SDK 58 runtime](https://docs.expo.dev/versions/v58.0.0/) requires Android 7 (API 24) or iOS 16.4. Native debug development requires Android SDK 37 and JDK 17, or Xcode 26.4 or newer for iOS. Expo generates the native projects from `app.json`; use `npx expo prebuild --clean` to regenerate them after removing local changes you no longer need. The generated Android debug build allows the local HTTP demo API; use HTTPS outside local development.
 
 ## Mobile structure
 
@@ -39,9 +39,11 @@ Expo Router composes typed feature screens from the [mobile routes](reactNative-
 ```sh
 (cd backend && npm test)
 (cd frontend && npm run build)
-(cd reactNative-app && npm run typecheck && npm run lint && npm test && npm run build:android)
+(cd reactNative-app && npm run typecheck && npm run lint && npm test && npm run build:android && npm run build:ios && npm run build:web)
 ```
 
-The API check validates syntax; the two builds validate client bundles. The mobile [CI workflow](.github/workflows/mobile.yml) performs a locked install, type-checks and lints the mobile code, runs offline request and cart tests with fake responses, and exports an Android bundle. The session is in memory only and orders use the signed-in user ID; this does not replace backend authentication. Use HTTPS for any non-local host, and use only disposable demo credentials. These checks do not cover live MySQL data, real payments, or device behavior. Keep this a local learning project until authentication, access controls, and password storage have been reviewed for production.
+The API check validates syntax. The mobile [CI workflow](.github/workflows/mobile.yml) verifies the locked Expo dependencies, type-checks and lints the code with zero warnings, runs offline request and cart tests, checks native fingerprint generation, exports Android/iOS/web bundles, compiles an Android debug APK for x86_64, and compiles an unsigned iOS Simulator app. The session is in memory only and orders use the signed-in user ID; this does not replace backend authentication. Use HTTPS for any non-local host, and use only disposable demo credentials. These checks do not cover live MySQL data, real payments, or device behavior. Keep this a local learning project until authentication, access controls, and password storage have been reviewed for production.
+
+The scoped `minimatch` override applies only to Expo Fingerprint 0.22.0; drop it once Expo's version uses a patched matcher upstream.
 
 Thanks to **Mai Vinh** and **Vu Minh Trung** for helping build the project.

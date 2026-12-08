@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, FlatList, Image, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Id, ShopGateway, User } from '../../shared/shop';
 import { OrderSheet } from '../cart/OrderSheet';
 import { useResource } from '../../shared/useResource';
@@ -10,12 +11,12 @@ export function MenuScreen({ gateway, user, home = false }: Props) {
   const { state, retry } = useResource(gateway.menu);
   const [selection, setSelection] = useState<Id | null>(null);
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
       <FlatList
         contentContainerStyle={styles.list}
         data={state.status === 'ready' ? state.value : []}
         keyExtractor={(item) => String(item.id)}
-        ListHeaderComponent={home ? <Text style={styles.heading} accessibilityRole="header">Welcome, {user.username}!</Text> : null}
+        ListHeaderComponent={home ? <Text style={styles.heading} accessibilityRole="header">Welcome, {user.username}!</Text> : undefined}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text accessibilityLiveRegion="polite">
@@ -38,7 +39,7 @@ export function MenuScreen({ gateway, user, home = false }: Props) {
       {selection !== null && (
         <OrderSheet key={String(selection)} id={selection} user={user} load={gateway.product} submit={gateway.submitOrder} onClose={() => setSelection(null)} />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ShopGateway, User } from '../../shared/shop';
 
 export function SignInScreen({ authenticate, onSignedIn }: { authenticate: ShopGateway['signIn']; onSignedIn: (user: User) => void }) {
@@ -32,22 +33,25 @@ export function SignInScreen({ authenticate, onSignedIn }: { authenticate: ShopG
 
   const busy = status === 'loading';
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.form}>
-        <Text style={styles.title} accessibilityRole="header">Coffee Shop</Text>
-        <Text>Sign in with your demo account.</Text>
-        <TextInput style={styles.input} accessibilityLabel="Email" placeholder="Email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" editable={!busy} value={email} onChangeText={setEmail} />
-        <TextInput style={styles.input} accessibilityLabel="Password" placeholder="Password" secureTextEntry autoComplete="current-password" returnKeyType="go" editable={!busy} value={password} onChangeText={setPassword} onSubmitEditing={submit} />
-        {status === 'invalid' && <Text accessibilityRole="alert">Invalid email or password.</Text>}
-        {status === 'unavailable' && <Text accessibilityRole="alert">Unable to sign in. Check your connection and try again.</Text>}
-        <Button title={busy ? 'Signing in…' : 'Sign in'} disabled={busy || !email.trim() || !password} onPress={submit} />
-      </View>
-    </KeyboardAvoidingView>
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.form}>
+          <Text style={styles.title} accessibilityRole="header">Coffee Shop</Text>
+          <Text>Sign in with your demo account.</Text>
+          <TextInput style={styles.input} accessibilityLabel="Email" placeholder="Email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" editable={!busy} value={email} onChangeText={setEmail} />
+          <TextInput style={styles.input} accessibilityLabel="Password" placeholder="Password" secureTextEntry autoComplete="current-password" returnKeyType="go" editable={!busy} value={password} onChangeText={setPassword} onSubmitEditing={submit} />
+          {status === 'invalid' && <Text accessibilityRole="alert">Invalid email or password.</Text>}
+          {status === 'unavailable' && <Text accessibilityRole="alert">Unable to sign in. Check your connection and try again.</Text>}
+          <Button title={busy ? 'Signing in…' : 'Sign in'} disabled={busy || !email.trim() || !password} onPress={submit} />
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fff', justifyContent: 'center', paddingHorizontal: 24 },
+  safeArea: { flex: 1, backgroundColor: '#fff' },
+  screen: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
   form: { gap: 14, width: '100%', maxWidth: 480, alignSelf: 'center' },
   title: { fontSize: 30, fontWeight: '700', color: '#7c2424' },
   input: { minHeight: 48, borderWidth: 1, borderColor: '#7c7470', color: '#221c19', padding: 12, borderRadius: 6 },

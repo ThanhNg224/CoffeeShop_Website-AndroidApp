@@ -10,14 +10,13 @@ permissions:
 defaults:
   run:
     working-directory: reactNative-app
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
 jobs:
-  android-bundle:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      CI: '1'
-      EXPO_OFFLINE: '1'
-      EXPO_NO_TELEMETRY: '1'
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,8 +24,86 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: reactNative-app/package-lock.json
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo install --check
       - run: npm run typecheck
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings 0
       - run: npm test
-      - run: npm run build:android
+      - name: Check Expo native fingerprint generation
+        run: npm run --silent verify:fingerprint > "$RUNNER_TEMP/coffee-native-fingerprint.json"
+      - name: Export Android, iOS and web bundles
+        run: |
+          npm run build:android
+          npm run build:ios
+          npm run build:web
+        env:
+          EXPO_OFFLINE: '1'
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reactNative-app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --clean --platform android --no-install
+      - name: Install missing Android components with the Android CLI
+        run: |
+          sdk="${ANDROID_HOME:?runner SDK is required}"
+          packages=()
+          if [ ! -f "$sdk/platforms/android-37/android.jar" ] && [ ! -f "$sdk/platforms/android-37.0/android.jar" ]; then
+            packages+=('platforms/android-37.0')
+          fi
+          if [ ! -f "$sdk/ndk/27.1.12297006/source.properties" ]; then
+            packages+=('ndk/27.1.12297006')
+          fi
+          if [ ! -x "$sdk/build-tools/37.0.0/aapt" ]; then
+            packages+=('build-tools/37.0.0')
+          fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            archive="$RUNNER_TEMP/android-commandline-tools.zip"
+            curl --fail --silent --show-error --location --retry 3 \
+              'https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip' \
+              --output "$archive"
+            echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $archive" | sha256sum --check
+            unzip -q "$archive" -d "$RUNNER_TEMP/android-cli"
+            "$RUNNER_TEMP/android-cli/cmdline-tools/bin/android" --no-metrics --sdk="$sdk" sdk install "${packages[@]}"
+          fi
+          test -s "$sdk/ndk/27.1.12297006/source.properties"
+          test -x "$sdk/build-tools/37.0.0/aapt"
+      - name: Build Android debug APK and verify platform bounds
+        working-directory: reactNative-app/android
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/coffee-apk-badging.txt"
+          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/coffee-apk-badging.txt"
+          grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/coffee-apk-badging.txt"
+  ios-simulator:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reactNative-app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --clean --platform ios --no-install
+      - run: pod install
+        working-directory: reactNative-app/ios
+      - name: Compile iOS simulator app without signing
+        working-directory: reactNative-app/ios
+        run: |
+          xcodebuild -workspace myapp.xcworkspace -scheme myapp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -d build/Build/Products/Debug-iphonesimulator/myapp.app
