@@ -54,20 +54,39 @@ jobs:
           java-version: '17'
       - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --clean --platform android --no-install
-      - name: Install missing Android components
+      - name: Install missing Android components with the Android CLI
         run: |
-          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ] && [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
-            sdkmanager --install 'platforms;android-37.0'
+          sdk="${ANDROID_HOME:?runner SDK is required}"
+          packages=()
+          if [ ! -f "$sdk/platforms/android-37/android.jar" ] && [ ! -f "$sdk/platforms/android-37.0/android.jar" ]; then
+            packages+=('platforms/android-37.0')
           fi
-          if [ ! -f "$ANDROID_HOME/ndk/27.1.12297006/source.properties" ]; then
-            sdkmanager --install 'ndk;27.1.12297006'
+          if [ ! -f "$sdk/ndk/27.1.12297006/source.properties" ]; then
+            packages+=('ndk/27.1.12297006')
           fi
-      - name: Build Android debug APK
+          if [ ! -x "$sdk/build-tools/37.0.0/aapt" ]; then
+            packages+=('build-tools/37.0.0')
+          fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            archive="$RUNNER_TEMP/android-commandline-tools.zip"
+            curl --fail --silent --show-error --location --retry 3 \
+              'https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip' \
+              --output "$archive"
+            echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $archive" | sha256sum --check
+            unzip -q "$archive" -d "$RUNNER_TEMP/android-cli"
+            "$RUNNER_TEMP/android-cli/cmdline-tools/bin/android" --no-metrics --sdk="$sdk" sdk install "${packages[@]}"
+          fi
+          test -s "$sdk/ndk/27.1.12297006/source.properties"
+          test -x "$sdk/build-tools/37.0.0/aapt"
+      - name: Build Android debug APK and verify platform bounds
         working-directory: reactNative-app/android
         run: |
           ./gradlew --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64
-          test -s app/build/outputs/apk/debug/app-debug.apk
-
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/coffee-apk-badging.txt"
+          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/coffee-apk-badging.txt"
+          grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/coffee-apk-badging.txt"
   ios-simulator:
     runs-on: xcode-27
     timeout-minutes: 40
