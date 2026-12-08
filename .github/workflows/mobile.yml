@@ -26,5 +26,7 @@ jobs:
           cache: npm
           cache-dependency-path: reactNative-app/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - run: npm run build:android
