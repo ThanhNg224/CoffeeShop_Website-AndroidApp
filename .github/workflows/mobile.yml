@@ -10,14 +10,13 @@ permissions:
 defaults:
   run:
     working-directory: reactNative-app
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
 jobs:
-  android-bundle:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      CI: '1'
-      EXPO_OFFLINE: '1'
-      EXPO_NO_TELEMETRY: '1'
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,8 +24,67 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: reactNative-app/package-lock.json
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo install --check
       - run: npm run typecheck
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings 0
       - run: npm test
-      - run: npm run build:android
+      - name: Check Expo native fingerprint generation
+        run: npm run --silent verify:fingerprint > "$RUNNER_TEMP/coffee-native-fingerprint.json"
+      - name: Export Android, iOS and web bundles
+        run: |
+          npm run build:android
+          npm run build:ios
+          npm run build:web
+        env:
+          EXPO_OFFLINE: '1'
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reactNative-app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --clean --platform android --no-install
+      - name: Install missing Android components
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ] && [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
+            sdkmanager --install 'platforms;android-37.0'
+          fi
+          if [ ! -f "$ANDROID_HOME/ndk/27.1.12297006/source.properties" ]; then
+            sdkmanager --install 'ndk;27.1.12297006'
+          fi
+      - name: Build Android debug APK
+        working-directory: reactNative-app/android
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+  ios-simulator:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reactNative-app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --clean --platform ios --no-install
+      - run: pod install
+        working-directory: reactNative-app/ios
+      - name: Compile iOS simulator app without signing
+        working-directory: reactNative-app/ios
+        run: |
+          xcodebuild -workspace myapp.xcworkspace -scheme myapp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -d build/Build/Products/Debug-iphonesimulator/myapp.app
