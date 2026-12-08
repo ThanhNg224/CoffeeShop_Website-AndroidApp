@@ -1,27 +1,43 @@
-# Coffee Shop Website & Android App
- 
-This Coffee Shop project includes a website and Android app with a Node.js backend and MySQL database. Users can register, log in, browse products, add items to a cart, and check out via an online payment system. Admins have role-based access to manage inventory, sales data, and user feedback. Additional features include a rating/comment system, responsive design, and a shared REST API for both web and mobile clients, creating a seamless end-to-end e-commerce experiences.
-- Shout out to my brother Mai vinh and Vu Minh Trung for gave me a hand in this big project!!
-![cofffeeshop](https://github.com/user-attachments/assets/7e0b9c32-10c6-4e1b-b5b8-fbf888034644)
+# Coffee Shop
 
-## Local development
+**One coffee-shop demo, two clients, one API.** A React storefront and an Expo mobile app share an Express API backed by MySQL.
 
-Use Node.js 22 LTS and MySQL. Install each package separately with `npm ci` in
-`backend`, `frontend`, and `reactNative-app`.
+![Coffee Shop project preview](https://github.com/user-attachments/assets/7e0b9c32-10c6-4e1b-b5b8-fbf888034644)
 
-- API: run `npm start` from `backend`. It defaults to port 8080 and requires
-  a correctly provisioned local MySQL schema and connection. A schema or seed
-  is not bundled here.
-- Web: run `npm start` from `frontend`. Set `REACT_APP_API_URL` in
-  `frontend/.env.local` if the API is not at `http://localhost:8080`.
-- Mobile: run `npm start` from `reactNative-app` using the matching Expo SDK.
-  The Android emulator defaults to `http://10.0.2.2:8080`; iOS simulator/web
-  default to `http://localhost:8080`. On a physical device, set
-  `EXPO_PUBLIC_API_URL` in `reactNative-app/.env.local` to your development
-  machine's reachable LAN address and restart Expo. These client settings are
-  public build configuration, not places to store secrets.
+## What to explore
 
-Run `npm test` in `backend` for a syntax smoke check, and `npm run build` in
-`frontend` for a production bundle. These do not verify MySQL or payment flows.
-Treat this historical demo as local-only until authentication and password storage
-are independently reviewed for a production deployment.
+- **Storefront:** browse the menu, open product details, and try account, comment, feedback, and ordering screens.
+- **Web admin:** manage menu items and review feedback, comments, and page views.
+- **Shared API:** the web and mobile clients use the same menu, user, and order endpoints.
+
+| Component | Stack | Local command |
+| --- | --- | --- |
+| [Storefront and admin](frontend/package.json) | React, React Router | `npm start` in `frontend` |
+| [Mobile app](reactNative-app/package.json) | Expo SDK 51, React Native 0.74 | `npm start` in `reactNative-app` |
+| [API](backend/package.json) | Node.js, Express, MySQL | `npm start` in `backend` |
+
+## Run locally
+
+1. Use Node.js 22 LTS and run `npm ci` separately in each package you need.
+2. Start the API with an isolated MySQL instance. This checkout does not include schema or seed files; arrange a compatible local database before testing real requests. The default API port is **8080**.
+3. Start the web client or open the mobile client with an Expo SDK 51-compatible runtime. Set the API origin before starting the client when the defaults do not match your setup.
+
+| Client | Default API origin | Override in that package's `.env.local` |
+| --- | --- | --- |
+| Web | `http://localhost:8080` | `REACT_APP_API_URL` |
+| Android emulator | `http://10.0.2.2:8080` | `EXPO_PUBLIC_API_URL` |
+| iOS simulator or Expo web | `http://localhost:8080` | `EXPO_PUBLIC_API_URL` |
+
+On a physical phone, use the development machine's reachable LAN address. Client environment variables are public build configuration, not a place for secrets.
+
+## Verification and limits
+
+```sh
+(cd backend && npm test)
+(cd frontend && npm run build)
+(cd reactNative-app && npx expo export --platform android)
+```
+
+The API check validates syntax; the two builds validate client bundles. These checks do not cover live MySQL data, real payments, or device behavior. Keep this a local learning project until authentication, access controls, and password storage have been reviewed for production.
+
+Thanks to **Mai Vinh** and **Vu Minh Trung** for helping build the project.
