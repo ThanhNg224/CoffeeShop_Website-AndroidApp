@@ -68,7 +68,7 @@ def adb(*args, timeout=25):
     ).stdout
 
 
-def find(label, timeout=35, enabled=False):
+def find(label, timeout=35, enabled=False, widget=None):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -78,6 +78,8 @@ def find(label, timeout=35, enabled=False):
             root = ET.fromstring(xml)
             for node in root.iter("node"):
                 if node.get("package") != PACKAGE or (enabled and node.get("enabled") != "true"):
+                    continue
+                if widget is not None and node.get("class") != widget:
                     continue
                 # React Native renders Android Button titles in uppercase.
                 labels = (node.get("text", ""), node.get("content-desc", ""))
@@ -89,8 +91,8 @@ def find(label, timeout=35, enabled=False):
     raise AssertionError(f"Expected app UI element did not appear: {label!r}")
 
 
-def tap(label):
-    node = find(label, enabled=True)
+def tap(label, widget=None):
+    node = find(label, enabled=True, widget=widget)
     coords = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
     if not coords:
         raise AssertionError(f"Missing screen bounds for {label!r}")
@@ -109,9 +111,9 @@ def flow(apk):
         raise AssertionError(f"Failed launching packaged app: {result}")
     print("Opened Coffee Shop app", flush=True)
     find("Sign in with your demo account.", timeout=120)
-    tap("Email")
+    tap("Email", widget="android.widget.EditText")
     adb("shell", "input", "text", EMAIL)
-    tap("Password")
+    tap("Password", widget="android.widget.EditText")
     adb("shell", "input", "text", PASSWORD)
     tap("Sign in")
     find("Welcome, Smoke Customer!")
@@ -119,7 +121,7 @@ def flow(apk):
     print("Signed in and loaded the synthetic menu", flush=True)
     tap(f"Details for {ITEM['name']}")
     find(ITEM["description"])
-    tap("Quantity")
+    tap("Quantity", widget="android.widget.EditText")
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
     adb("shell", "input", "keyevent", "KEYCODE_DEL")
     adb("shell", "input", "text", "2")
