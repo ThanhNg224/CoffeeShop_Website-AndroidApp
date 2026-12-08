@@ -68,7 +68,7 @@ def adb(*args, timeout=25):
     ).stdout
 
 
-def find(label, timeout=35):
+def find(label, timeout=35, enabled=False):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -77,9 +77,11 @@ def find(label, timeout=35):
             xml = adb("shell", "cat", "/sdcard/coffee-smoke.xml", timeout=6)
             root = ET.fromstring(xml)
             for node in root.iter("node"):
-                if node.get("package") == PACKAGE and label in (
-                    node.get("text"), node.get("content-desc"),
-                ):
+                if node.get("package") != PACKAGE or (enabled and node.get("enabled") != "true"):
+                    continue
+                # React Native renders Android Button titles in uppercase.
+                labels = (node.get("text", ""), node.get("content-desc", ""))
+                if label.casefold() in (value.casefold() for value in labels):
                     return node
         except (ET.ParseError, subprocess.SubprocessError):
             pass
@@ -88,7 +90,7 @@ def find(label, timeout=35):
 
 
 def tap(label):
-    node = find(label)
+    node = find(label, enabled=True)
     coords = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
     if not coords:
         raise AssertionError(f"Missing screen bounds for {label!r}")
