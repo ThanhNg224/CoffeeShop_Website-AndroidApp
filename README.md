@@ -36,6 +36,21 @@ Expo Router composes typed feature screens from the [mobile routes](reactNative-
 
 ## Verification and limits
 
+### Android app smoke test
+
+The mobile workflow builds and installs a fixture-only APK on a dedicated Android emulator. The APK embeds the real Expo Router entry (no Metro). The test signs in, loads a menu item, changes quantity, and submits one fixture order. A loopback-only server checks the exact item, signed-in customer, and quantity; no real credentials, API, or orders are used. The test APK is not a distributable release.
+
+To run it locally, boot a disposable x86_64 Android emulator with a hardware keyboard and set `ANDROID_SERIAL` to its emulator serial. From `reactNative-app`:
+
+```sh
+npm ci
+npx expo prebuild --clean --platform android --no-install
+bash test/build-android-smoke.sh
+python3 test/android-smoke.py android/app/build/outputs/apk/release/app-release.apk
+```
+
+This clears the Coffee Shop app data on that emulator. It does not run iOS UI or contact the live backend.
+
 ```sh
 (cd backend && npm test)
 (cd frontend && npm run build)
