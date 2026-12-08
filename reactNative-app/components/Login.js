@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState } from 'react';
 import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
 import axios from 'axios';
@@ -8,7 +9,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const navigation = useNavigation();
 
-  const API_URL = 'http://192.168.0.197:8080/';
+  const API_URL = `${apiBase}/`;
 
   const handleSubmit = () => {
     axios.post(API_URL, { email, password })

@@ -1,3 +1,4 @@
+import apiBase from '../../apiBase';
 import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -23,13 +24,13 @@ const ProductDetails = () => {
     }, [id]);
 
     const fetchProductDetails = () => {
-        axios.get(`http://localhost:8080/menu/${id}`)
+        axios.get(`${apiBase}/menu/${id}`)
             .then(response => setProduct(response.data))
             .catch(error => console.error('Error fetching product details:', error));
     };
 
     const fetchComments = () => {
-        axios.get(`http://localhost:8080/menu/${id}/comments`)
+        axios.get(`${apiBase}/menu/${id}/comments`)
             .then(response => setCommentsList(response.data))
             .catch(error => console.error('Error fetching comments:', error));
     };
@@ -41,7 +42,7 @@ const ProductDetails = () => {
             return;
         }
         const newComment = { comment, userId: user.id, rating };
-        axios.post(`http://localhost:8080/menu/${id}/comment`, newComment)
+        axios.post(`${apiBase}/menu/${id}/comment`, newComment)
             .then(response => {
                 if (response.data.success) {
                     alert('Comment and rating posted successfully!');
@@ -60,7 +61,7 @@ const ProductDetails = () => {
             alert('You must be logged in to place an order.');
             return;
         }
-        axios.post(`http://localhost:8080/menu/${id}/order`, { userId: user.id, quantity })
+        axios.post(`${apiBase}/menu/${id}/order`, { userId: user.id, quantity })
             .then(response => {
                 if (response.data.success) {
                     setOrderStatus('Order received. Thank you for choosing our service!');

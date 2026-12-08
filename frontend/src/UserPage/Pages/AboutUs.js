@@ -1,3 +1,4 @@
+import apiBase from '../../apiBase';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -14,7 +15,7 @@ const AboutUs = () => {
     const [user, setUser] = useState(null);
 
     useEffect(() => {
-        axios.get(`http://localhost:8080/user/${id}`)
+        axios.get(`${apiBase}/user/${id}`)
           .then(response => {
             setUser(response.data);
           })

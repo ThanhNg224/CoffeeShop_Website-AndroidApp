@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
 import axios from 'axios';
@@ -14,7 +15,7 @@ const Contact = () => {
   const [submitted, setSubmitted] = useState(false);
 
 
-  const API_URL = 'http://192.168.0.197:8080/feedback';
+  const API_URL = `${apiBase}/feedback`;
 
   const handleChange = (name, value) => {
     setFormData({ ...formData, [name]: value });

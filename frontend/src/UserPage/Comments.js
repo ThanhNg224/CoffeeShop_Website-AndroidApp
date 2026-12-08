@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import './User.css';
@@ -6,7 +7,7 @@ const Comments = ({ productId }) => {
   const [comments, setComments] = useState([]);
 
   useEffect(() => {
-    axios.get(`http://localhost:8080/menu/${productId}/comments`)
+    axios.get(`${apiBase}/menu/${productId}/comments`)
       .then(response => setComments(response.data))
       .catch(err => console.error('Error fetching comments:', err));
   }, [productId]);

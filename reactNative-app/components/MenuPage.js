@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, Button } from 'react-native';
 import axios from 'axios';
@@ -8,7 +9,7 @@ const MenuPage = () => {
     const [selectedProductId, setSelectedProductId] = useState(null);
 
     useEffect(() => {
-        axios.get('http://192.168.0.197:8080/menu')
+        axios.get(`${apiBase}/menu`)
             .then(response => {
                 setMenuItems(response.data);
             })

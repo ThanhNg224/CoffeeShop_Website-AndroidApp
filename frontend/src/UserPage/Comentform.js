@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState, useContext } from 'react';
 import axios from 'axios';
 import { AuthContext } from '../AuthContext';
@@ -9,7 +10,7 @@ const CommentForm = ({ productId, onCommentAdded }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (user) {
-      axios.post(`http://localhost:8080/menu/${productId}/comment`, { comment, userId: user.id })
+      axios.post(`${apiBase}/menu/${productId}/comment`, { comment, userId: user.id })
         .then(response => {
           setComment('');
           onCommentAdded();

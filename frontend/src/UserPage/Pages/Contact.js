@@ -1,3 +1,4 @@
+import apiBase from '../../apiBase';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -18,7 +19,7 @@ const Contact = () => {
     const { id } = useParams();
 
     useEffect(() => {
-        axios.get(`http://localhost:8080/user/${id}`)
+        axios.get(`${apiBase}/user/${id}`)
             .then(response => {
                 setUser(response.data);
             })
@@ -39,7 +40,7 @@ const Contact = () => {
     const handleSubmit = (e) => {
         e.preventDefault();
     
-        axios.post('http://localhost:8080/feedback', formData)
+        axios.post(`${apiBase}/feedback`, formData)
             .then(response => {
                 console.log('Feedback submitted successfully:', response.data);
                 setFormData({

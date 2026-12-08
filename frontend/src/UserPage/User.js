@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -20,7 +21,7 @@ const User = () => {
 
   useEffect(() => {
     // Fetch user data based on the ID
-    axios.get(`http://localhost:8080/user/${id}`)
+    axios.get(`${apiBase}/user/${id}`)
       .then(response => {
         setUser(response.data);
       })
@@ -31,7 +32,7 @@ const User = () => {
   }, [id, navigate]);
 
   useEffect(() => {
-    axios.get('http://localhost:8080/menu')
+    axios.get(`${apiBase}/menu`)
       .then(response => {
         setMenuItems(response.data);
         const categories = {};

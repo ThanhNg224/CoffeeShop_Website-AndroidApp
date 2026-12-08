@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, Modal, TouchableOpacity, Button, TextInput, ActivityIndicator } from 'react-native';
 import axios from 'axios';
@@ -9,7 +10,7 @@ const ProductInfoPopup = ({ productId, onClose }) => {
     const [orderSuccess, setOrderSuccess] = useState(false);
 
     useEffect(() => {
-        axios.get(`http://192.168.0.197:8080/menu/${productId}`)
+        axios.get(`${apiBase}/menu/${productId}`)
             .then(response => {
                 setProduct(response.data);
                 setLoading(false);
@@ -21,7 +22,7 @@ const ProductInfoPopup = ({ productId, onClose }) => {
     }, [productId]);
 
     const handleOrder = () => {
-        axios.post(`http://192.168.0.197:8080/menu/${productId}/order`, {
+        axios.post(`${apiBase}/menu/${productId}/order`, {
             userId: 1,
             quantity: quantity
         }).then(response => {

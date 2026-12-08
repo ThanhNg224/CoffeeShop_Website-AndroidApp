@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState } from 'react';
 import axios from 'axios';
 
@@ -17,7 +18,7 @@ const AddProductForm = ({ updateMenuItems }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    axios.post('http://localhost:8080/menu/add', formData)
+    axios.post(`${apiBase}/menu/add`, formData)
       .then(response => {
         console.log('Product added successfully:', response.data);
         updateMenuItems();

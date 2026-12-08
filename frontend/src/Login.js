@@ -1,3 +1,4 @@
+import apiBase from './apiBase';
 import React, { useState, useContext } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import axios from 'axios';
@@ -14,7 +15,7 @@ function Login() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    axios.post('http://localhost:8080/', { email, password })
+    axios.post(`${apiBase}/`, { email, password })
       .then(res => {
         const userData = res.data;
         if (userData.length === 1) {

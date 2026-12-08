@@ -1,3 +1,4 @@
+import apiBase from '../apiBase';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -34,7 +35,7 @@ const Admin = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get(`http://localhost:8080/user/${id}`)
+    axios.get(`${apiBase}/user/${id}`)
       .then(response => {
         setUser(response.data);
       })
@@ -45,7 +46,7 @@ const Admin = () => {
   }, [id, navigate]);
 
   useEffect(() => {
-    axios.get('http://localhost:8080/menu')
+    axios.get(`${apiBase}/menu`)
       .then(response => {
         setMenuItems(response.data);
         const categories = {};
@@ -62,7 +63,7 @@ const Admin = () => {
       .catch(error => console.error('Error fetching menu items:', error));
   }, []);
 
-  axios.get('http://localhost:8080/api/feedback')
+  axios.get(`${apiBase}/api/feedback`)
   .then(response => {
     setFeedbacks(response.data);
   })
@@ -72,7 +73,7 @@ const Admin = () => {
 
 
   useEffect(() => {
-    axios.get('http://localhost:8080/api/page-views')
+    axios.get(`${apiBase}/api/page-views`)
       .then(response => {
         setPageViews(response.data);
       })
@@ -80,7 +81,7 @@ const Admin = () => {
         console.error('Error fetching page views:', error);
       });
 
-    axios.get('http://localhost:8080/comments')
+    axios.get(`${apiBase}/comments`)
       .then(response => {
         setComments(response.data);
       })
@@ -117,7 +118,7 @@ const Admin = () => {
       return;
     }
 
-    axios.delete(`http://localhost:8080/menu/${itemId}`)
+    axios.delete(`${apiBase}/menu/${itemId}`)
       .then(() => {
         setMenuItems(prevMenuItems => prevMenuItems.filter(item => item.id !== itemId));
       })
@@ -137,7 +138,7 @@ const Admin = () => {
   const handleAddProduct = (e) => {
     e.preventDefault();
 
-    axios.post('http://localhost:8080/menu/add', newProductData)
+    axios.post(`${apiBase}/menu/add`, newProductData)
       .then(response => {
         console.log('Product added successfully:', response.data);
         setNewProductData({
@@ -147,7 +148,7 @@ const Admin = () => {
           category: '',
           description: ''
         });
-        axios.get('http://localhost:8080/menu')
+        axios.get(`${apiBase}/menu`)
           .then(response => {
             setMenuItems(response.data);
             const categories = {};
@@ -175,7 +176,7 @@ const Admin = () => {
       return;
     }
 
-    axios.delete(`http://localhost:8080/comments/${commentId}`)
+    axios.delete(`${apiBase}/comments/${commentId}`)
       .then(() => {
         setComments(prevComments => prevComments.filter(comment => comment.id !== commentId));
       })
