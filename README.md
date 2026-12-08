@@ -13,7 +13,7 @@
 | Component | Stack | Local command |
 | --- | --- | --- |
 | [Storefront and admin](frontend/package.json) | React, React Router | `npm start` in `frontend` |
-| [Mobile app](reactNative-app/package.json) | Expo SDK 51, React Native 0.74 | `npm start` in `reactNative-app` |
+| [Mobile app](reactNative-app/package.json) | Expo 51.0.39, React Native 0.74.5 | `npm start` in `reactNative-app` |
 | [API](backend/package.json) | Node.js, Express, MySQL | `npm start` in `backend` |
 
 ## Run locally
@@ -28,7 +28,7 @@
 | Android emulator | `http://10.0.2.2:8080` | `EXPO_PUBLIC_API_URL` |
 | iOS simulator or Expo web | `http://localhost:8080` | `EXPO_PUBLIC_API_URL` |
 
-On a physical phone, use the development machine's reachable LAN address. Client environment variables are public build configuration, not a place for secrets.
+On a physical phone, use the development machine's reachable LAN address. Client environment variables are public build configuration, not a place for secrets. The mobile app keeps the standard Expo 51 runtime and its native OS minimums; Expo 52 raises those minimums. Use an SDK 51-compatible runtime for this demo.
 
 ## Verification and limits
 
