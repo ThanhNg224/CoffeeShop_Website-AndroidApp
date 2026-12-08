@@ -1,7 +1,6 @@
-import apiBase from '../apiBase';
+import { mobileApi } from '../apiBase';
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
-import axios from 'axios';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import Header from './Header';
 
@@ -15,38 +14,21 @@ const Contact = () => {
   const [submitted, setSubmitted] = useState(false);
 
 
-  const API_URL = `${apiBase}/feedback`;
-
   const handleChange = (name, value) => {
     setFormData({ ...formData, [name]: value });
   };
 
-  const handleSubmit = () => {
-    console.log('Submitting form:', formData);
-
-    axios.post(API_URL, formData)
-      .then(response => {
-        console.log('Response:', response);
-        if (response.status === 200) {
-          setSubmitted(true);
-          Alert.alert('Thank you!', 'Your feedback has been submitted.');
-        } else {
-          Alert.alert('Submission failed', 'Please try again later.');
-        }
-      })
-      .catch(error => {
-        console.error('Error during submission:', error);
-        if (error.response) {
-          console.log('Server Response:', error.response.data);
-          Alert.alert('Error', `Server error: ${error.response.data.message}`);
-        } else if (error.request) {
-          console.log('Request Error:', error.request);
-          Alert.alert('Error', 'No response from server. Please check your network connection.');
-        } else {
-          console.log('Error Message:', error.message);
-          Alert.alert('Error', `Something went wrong: ${error.message}`);
-        }
-      });
+  const handleSubmit = async () => {
+    try {
+      if (await mobileApi.feedback(formData)) {
+        setSubmitted(true);
+        Alert.alert('Thank you!', 'Your feedback has been submitted.');
+        return;
+      }
+    } catch {
+      // A transport error may contain the sender's contact details.
+    }
+    Alert.alert('Submission failed', 'Please try again later.');
   };
 
   return (

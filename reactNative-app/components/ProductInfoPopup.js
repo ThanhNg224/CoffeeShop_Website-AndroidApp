@@ -1,40 +1,44 @@
-import apiBase from '../apiBase';
-import React, { useState, useEffect } from 'react';
+import { mobileApi } from '../apiBase';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Image, Modal, TouchableOpacity, Button, TextInput, ActivityIndicator } from 'react-native';
-import axios from 'axios';
 
-const ProductInfoPopup = ({ productId, onClose }) => {
+const ProductInfoPopup = ({ productId, userId, onClose }) => {
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [quantity, setQuantity] = useState(1);
     const [orderSuccess, setOrderSuccess] = useState(false);
 
+    const [failed, setFailed] = useState(false);
+    const [ordering, setOrdering] = useState(false);
+    const [orderFailed, setOrderFailed] = useState(false);
+    const inFlight = useRef(false);
     useEffect(() => {
-        axios.get(`${apiBase}/menu/${productId}`)
-            .then(response => {
-                setProduct(response.data);
-                setLoading(false);
-            })
-            .catch(error => {
-                console.error('Error fetching product details:', error);
-                setLoading(false);
-            });
+        const controller = new AbortController();
+        setLoading(true);
+        setFailed(false);
+        mobileApi.product(productId, controller.signal).then(
+            (item) => { if (!controller.signal.aborted) { setProduct(item); setLoading(false); } },
+            () => { if (!controller.signal.aborted) { setFailed(true); setLoading(false); } },
+        );
+        return () => controller.abort();
     }, [productId]);
 
-    const handleOrder = () => {
-        axios.post(`${apiBase}/menu/${productId}/order`, {
-            userId: 1,
-            quantity: quantity
-        }).then(response => {
+    const handleOrder = async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setOrdering(true);
+        setOrderFailed(false);
+        setOrderSuccess(false);
+        try {
+            await mobileApi.order(productId, userId, quantity);
             setOrderSuccess(true);
-        }).catch(error => {
-            console.error('Error placing order:', error);
-        });
+        } catch {
+            setOrderFailed(true);
+        } finally {
+            inFlight.current = false;
+            setOrdering(false);
+        }
     };
-
-    if (loading) {
-        return <ActivityIndicator size="large" color="#0000ff" />;
-    }
 
     return (
         <Modal
@@ -48,7 +52,9 @@ const ProductInfoPopup = ({ productId, onClose }) => {
                     <TouchableOpacity onPress={onClose} style={styles.closeButton}>
                         <Text style={styles.closeButtonText}>&times;</Text>
                     </TouchableOpacity>
-                    {product && (
+                    {loading && <ActivityIndicator accessibilityLabel="Loading product" />}
+                    {failed && <Text>Could not load the product.</Text>}
+                    {!loading && !failed && product && (
                         <>
                             <Text style={styles.modalTitle}>{product.name}</Text>
                             <Image source={{ uri: product.img }} style={styles.modalImage} />
@@ -61,7 +67,10 @@ const ProductInfoPopup = ({ productId, onClose }) => {
                                 value={String(quantity)}
                                 onChangeText={text => setQuantity(Number(text))}
                             />
-                            <Button title="Order" onPress={handleOrder} />
+                            <Button title={ordering ? "Ordering…" : "Order"} onPress={handleOrder}
+                                disabled={userId == null || ordering || !Number.isSafeInteger(quantity) || quantity < 1} />
+                            {userId == null && <Text>Sign in to place an order.</Text>}
+                            {orderFailed && <Text>Could not place the order. Please check your order before retrying.</Text>}
                             {orderSuccess && <Text style={styles.successMessage}>Order placed successfully!</Text>}
                         </>
                     )}

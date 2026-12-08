@@ -1,27 +1,16 @@
-import apiBase from '../apiBase';
-import React, { useState, useEffect } from 'react';
+import { useMenu } from '../useMenu';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, Button } from 'react-native';
-import { useRoute } from '@react-navigation/native';
-import axios from 'axios';
+import { useSession } from '../session';
 import Header from './Header';
 import ProductInfoPopup from './ProductInfoPopup';
 import image5 from './images/image5.png';
 
 const HomePage = () => {
-  const route = useRoute();
-  const { user } = route.params;
-  const [menuItems, setMenuItems] = useState([]);
+  const { user } = useSession();
+  const { items: menuItems, loading, failed, retry } = useMenu();
   const [selectedProductId, setSelectedProductId] = useState(null);
 
-  useEffect(() => {
-    axios.get(`${apiBase}/menu`)
-      .then(response => {
-        setMenuItems(response.data);
-      })
-      .catch(error => {
-        console.error('Error fetching menu items:', error);
-      });
-  }, []);
 
   const renderItem = ({ item }) => (
     <View style={styles.itemContainer}>
@@ -43,17 +32,24 @@ const HomePage = () => {
       <FlatList
         data={menuItems}
         renderItem={renderItem}
-        keyExtractor={item => item.id.toString()}
+        keyExtractor={item => String(item.id)}
+        ListEmptyComponent={<View style={{ padding: 20 }}>
+          <Text accessibilityLiveRegion="polite">
+            {loading ? "Loading menu…" : failed ? "Could not load the menu." : "No items available."}
+          </Text>
+          {failed && <Button title="Retry" onPress={retry} />}
+        </View>}
         contentContainerStyle={styles.flatList}
       />
-      {selectedProductId && (
+      {selectedProductId !== null && (
         <ProductInfoPopup
           productId={selectedProductId}
+          userId={user?.id}
           onClose={() => setSelectedProductId(null)}
         />
       )}
       <View style={styles.redBar}>
-        <Text style={styles.redBarText}>Welcome, {user.username}!</Text>
+        <Text style={styles.redBarText}>Welcome, {user?.username ?? "guest"}!</Text>
       </View>
     </View>
   );

@@ -1,0 +1,30 @@
+name: Coffee Shop mobile
+on:
+  push:
+    branches: [main]
+    paths: ['reactNative-app/**', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['reactNative-app/**', '.github/workflows/mobile.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: reactNative-app
+jobs:
+  android-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: '1'
+      EXPO_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reactNative-app/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:android

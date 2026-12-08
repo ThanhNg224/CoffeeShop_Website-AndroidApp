@@ -1,22 +1,14 @@
-import apiBase from '../apiBase';
-import React, { useState, useEffect } from 'react';
+import { useMenu } from '../useMenu';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, Button } from 'react-native';
-import axios from 'axios';
+import { useSession } from '../session';
 import ProductInfoPopup from './ProductInfoPopup';
 
 const MenuPage = () => {
-    const [menuItems, setMenuItems] = useState([]);
+    const { user } = useSession();
+    const { items: menuItems, loading, failed, retry } = useMenu();
     const [selectedProductId, setSelectedProductId] = useState(null);
 
-    useEffect(() => {
-        axios.get(`${apiBase}/menu`)
-            .then(response => {
-                setMenuItems(response.data);
-            })
-            .catch(error => {
-                console.error('Error fetching menu items:', error);
-            });
-    }, []);
 
     const renderItem = ({ item }) => (
         <View style={styles.itemContainer}>
@@ -32,11 +24,18 @@ const MenuPage = () => {
             <FlatList
                 data={menuItems}
                 renderItem={renderItem}
-                keyExtractor={item => item.id.toString()}
+                keyExtractor={item => String(item.id)}
+        ListEmptyComponent={<View style={{ padding: 20 }}>
+          <Text accessibilityLiveRegion="polite">
+            {loading ? "Loading menu…" : failed ? "Could not load the menu." : "No items available."}
+          </Text>
+          {failed && <Button title="Retry" onPress={retry} />}
+        </View>}
             />
-            {selectedProductId && (
+            {selectedProductId !== null && (
                 <ProductInfoPopup
                     productId={selectedProductId}
+          userId={user?.id}
                     onClose={() => setSelectedProductId(null)}
                 />
             )}

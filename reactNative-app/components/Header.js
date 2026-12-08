@@ -1,12 +1,15 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { useSession } from '../session';
 import { useNavigation } from '@react-navigation/native';
 
 const Header = () => {
 const navigation = useNavigation();
+const { setUser } = useSession();
 
 const handleSignOut = () => {
-console.log('Sign out pressed');
+setUser(null);
+navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
 };
 
 return (
