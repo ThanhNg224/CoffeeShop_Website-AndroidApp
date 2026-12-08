@@ -35,9 +35,9 @@ On a physical phone, use the development machine's reachable LAN address. Client
 ```sh
 (cd backend && npm test)
 (cd frontend && npm run build)
-(cd reactNative-app && npx expo export --platform android)
+(cd reactNative-app && npm test && npm run build:android)
 ```
 
-The API check validates syntax; the two builds validate client bundles. These checks do not cover live MySQL data, real payments, or device behavior. Keep this a local learning project until authentication, access controls, and password storage have been reviewed for production.
+The API check validates syntax; the two builds validate client bundles. The mobile [CI workflow](.github/workflows/mobile.yml) performs a locked install, runs offline request-boundary tests with fake responses, and exports an Android bundle. The session is in memory only and orders use the signed-in user ID; this does not replace backend authentication. Use HTTPS for any non-local host, and use only disposable demo credentials. These checks do not cover live MySQL data, real payments, or device behavior. Keep this a local learning project until authentication, access controls, and password storage have been reviewed for production.
 
 Thanks to **Mai Vinh** and **Vu Minh Trung** for helping build the project.

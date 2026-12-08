@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
+import axios from 'axios';
+import { createMobileApi, resolveApiBase } from './mobileApi';
 
-const apiBase = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080')).replace(/\/+$/, '');
-
-export default apiBase;
+export const mobileApi = createMobileApi(
+  axios,
+  resolveApiBase(process.env.EXPO_PUBLIC_API_URL, Platform.OS),
+);

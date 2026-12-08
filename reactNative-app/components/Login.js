@@ -1,29 +1,41 @@
-import apiBase from '../apiBase';
-import React, { useState } from 'react';
+import { useSession } from '../session';
+import { mobileApi } from '../apiBase';
+import React, { useRef, useState } from 'react';
 import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
-import axios from 'axios';
 import { useNavigation } from '@react-navigation/native';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const navigation = useNavigation();
+  const { setUser } = useSession();
 
-  const API_URL = `${apiBase}/`;
+  const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
 
-  const handleSubmit = () => {
-    axios.post(API_URL, { email, password })
-      .then(response => {
-        if (response.data.length > 0) {
-          navigation.navigate('Home', { user: response.data[0] });
-        } else {
-          Alert.alert('Invalid credentials', 'Please try again.');
-        }
-      })
-      .catch(error => {
-        console.error('Error during login:', error);
-        Alert.alert('Error', 'Something went wrong. Please try again later. ${error.message}');
-      });
+  const handleSubmit = async () => {
+    if (inFlight.current) return;
+    if (!email.trim() || !password) {
+      Alert.alert('Enter your email and password');
+      return;
+    }
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      const user = await mobileApi.login({ email, password });
+      if (user) {
+        setPassword('');
+        setUser(user);
+        navigation.replace('Home');
+      } else {
+        Alert.alert('Invalid credentials', 'Please try again.');
+      }
+    } catch {
+      Alert.alert('Unable to sign in', 'Check your connection and try again.');
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -32,6 +44,9 @@ const Login = () => {
       <TextInput
         style={styles.input}
         placeholder="Enter Email"
+        accessibilityLabel="Email"
+        autoComplete="email"
+        editable={!submitting}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -41,11 +56,16 @@ const Login = () => {
       <TextInput
         style={styles.input}
         placeholder="Enter Password"
+        accessibilityLabel="Password"
+        autoComplete="current-password"
+        editable={!submitting}
+        returnKeyType="go"
+        onSubmitEditing={handleSubmit}
         secureTextEntry
         value={password}
         onChangeText={setPassword}
       />
-      <Button title="Login" onPress={handleSubmit} />
+      <Button title={submitting ? "Signing in…" : "Login"} disabled={submitting} onPress={handleSubmit} />
     </View>
   );
 };
